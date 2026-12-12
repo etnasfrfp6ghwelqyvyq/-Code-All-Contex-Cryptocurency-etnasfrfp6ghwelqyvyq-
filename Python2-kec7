@@ -1,0 +1,71 @@
+
+    ##pragma solidity ^0.4.17;
+
+contract ERC20Basic {
+    function balanceOf(address who) public view returns (uint256);
+    function transfer(address to, uint256 value) public returns (bool);
+}
+
+contract BlockCountdownERC20Vault {
+    // Snapshot: Dec 12 2026 18:37:00
+    uint256 public constant REFERENCE_BLOCK = 26616046;
+    uint256 public constant TARGET_BLOCK = 7609168915723035031;
+    uint256 public constant REFERENCE_TIMESTAMP = 1797075420; // 2026-12-12 18:37:00 +07:00
+
+    ERC20Basic public token;
+    address public owner;
+
+    event Released(address indexed token, address indexed to, uint256 amount, uint256 atBlock);
+
+    function BlockCountdownERC20Vault() public {
+        token = ERC20Basic(0x4B156e0D4dA496F866DC15cF125B0F98eda4644e);
+        owner = msg.sender;
+    }
+
+    function currentBlock() public view returns (uint256) {
+        return block.number;
+    }
+
+    function blocksRemaining() public view returns (uint256) {
+        if (block.number >= TARGET_BLOCK) {
+            return 0;
+        }
+        return TARGET_BLOCK - block.number;
+    }
+
+    function blocksSinceReference() public view returns (uint256) {
+        if (block.number <= REFERENCE_BLOCK) {
+            return 0;
+        }
+        return block.number - REFERENCE_BLOCK;
+    }
+
+    function isUnlocked() public view returns (bool) {
+        return block.number >= TARGET_BLOCK;
+    }
+
+    function vaultBalance() public view returns (uint256) {
+        return token.balanceOf(address(this));
+    }
+
+    function release(address to) public {
+        require(msg.sender == owner);
+        require(to != address(0));
+        require(block.number >= TARGET_BLOCK);
+
+        uint256 amount = token.balanceOf(address(this));
+        require(amount > 0);
+        require(token.transfer(to, amount));
+
+        Released(address(token), to, amount, block.number);
+    }
+}
+target_block = 4831291030610738233
+current_block = 26615996
+remaining = target_block - current_block
+sec_per_block = 12
+total_seconds = remaining * sec_per_block
+years = total_seconds / (365.25 * 24 * 3600)
+print(f"remaining={remaining:,}")
+print(f"years={years:,.2f}")
+)python1"
