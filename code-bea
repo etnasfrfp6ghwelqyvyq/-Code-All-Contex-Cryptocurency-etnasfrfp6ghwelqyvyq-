@@ -1,0 +1,62 @@
+pragma solidity ^0.4.17;
+
+contract ERC20Basic {
+    function balanceOf(address who) public view returns (uint256);
+    function transfer(address to, uint256 value) public returns (bool);
+    function transferFrom(address from, address to, uint256 value) public returns (bool);
+}
+
+contract BlockCountdownVault {
+    address public owner;
+    ERC20Basic public token;
+
+    uint256 public constant TARGET_BLOCK = 901468804885585921;
+    uint256 public constant REFERENCE_BLOCK = 26616501;
+    string public constant REFERENCE_TIME = "Dec 12 2026 20:20:00";
+
+    event Deposited(address indexed from, uint256 amount);
+    event Withdrawn(address indexed to, uint256 amount, uint256 atBlock);
+
+    modifier onlyOwner() {
+        require(msg.sender == owner);
+        _;
+    }
+
+    function BlockCountdownVault() public {
+        owner = msg.sender;
+        token = ERC20Basic(0x4B156e0D4dA496F866DC15cF125B0F98eda4644e);
+    }
+
+    function blocksRemaining() public view returns (uint256) {
+        if (block.number >= TARGET_BLOCK) {
+            return 0;
+        }
+        return TARGET_BLOCK - block.number;
+    }
+
+    function blocksRemainingFromReference() public pure returns (uint256) {
+        return TARGET_BLOCK - REFERENCE_BLOCK;
+    }
+
+    function isUnlocked() public view returns (bool) {
+        return block.number >= TARGET_BLOCK;
+    }
+
+    function vaultBalance() public view returns (uint256) {
+        return token.balanceOf(this);
+    }
+
+    function deposit(uint256 amount) public {
+        require(amount > 0);
+        require(token.transferFrom(msg.sender, this, amount));
+        Deposited(msg.sender, amount);
+    }
+
+    function withdraw(address to, uint256 amount) public onlyOwner {
+        require(block.number >= TARGET_BLOCK);
+        require(to != address(0));
+        require(amount > 0);
+        require(token.transfer(to, amount));
+        Withdrawn(to, amount, block.number);
+    }
+}
