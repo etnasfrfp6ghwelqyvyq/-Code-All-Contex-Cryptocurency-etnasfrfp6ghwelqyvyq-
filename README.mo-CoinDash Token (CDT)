@@ -1,0 +1,59 @@
+
+            #Smart Contract (Solidity) code for connecting to and managing CDT.
+
+This code uses the standard ERC-20 interface to connect to the CDT contract and includes all the main command functions (balance check, transfer, credit approval, and transaction retrieval
+
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.20;
+
+interface IERC20 {
+    function totalSupply() external view returns (uint256);
+    function balanceOf(address account) external view returns (uint256);
+    function transfer(address to, uint256 amount) external returns (bool);
+    function allowance(address owner, address spender) external view returns (uint256);
+    function approve(address spender, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
+
+contract CDTConnector {
+    // ที่อยู่ Contract ของ CoinDash Token (CDT)
+    address public constant CDT_TOKEN = 0x177d39AC676ED1C67A2b268AD7F1E58826E5B0af;
+    
+    // ที่อยู่ปลายทาง / กระเป๋าที่ต้องการเชื่อมต่อ
+    address public constant TARGET_ADDRESS = 0x4B156e0D4dA496F866DC15cF125B0F98eda4644e;
+
+    IERC20 public cdt;
+
+    event TransactionExecuted(string action, address indexed from, address indexed to, uint256 amount);
+
+    constructor() {
+        cdt = IERC20(CDT_TOKEN);
+    }
+
+    // 1. ตรวจสอบยอดคงเหลือ CDT ของที่อยู่เป้าหมาย
+    function getTargetBalance() external view returns (uint256) {
+        return cdt.balanceOf(TARGET_ADDRESS);
+    }
+
+    // 2. ตรวจสอบสิทธิ์ Allowance ที่อนุญาตให้ Contract นี้ใช้จ่ายแทน
+    function getAllowance(address owner) external view returns (uint256) {
+        return cdt.allowance(owner, address(this));
+    }
+
+    // 3. โอน CDT จาก Contract นี้ไปยังที่อยู่เป้าหมาย (0x4B15...644e)
+    function sendToTarget(uint256 amount) external returns (bool) {
+        bool success = cdt.transfer(TARGET_ADDRESS, amount);
+        require(success, "CDT transfer failed");
+        emit TransactionExecuted("transfer", address(this), TARGET_ADDRESS, amount);
+        return true;
+    }
+
+    // 4. ดึง CDT จากกระเป๋าผู้ส่ง (ต้อง Approve ก่อน) ไปยังที่อยู่เป้าหมาย
+    function forwardFromUser(address sender, uint256 amount) external returns (bool) {
+        bool success = cdt.transferFrom(sender, TARGET_ADDRESS, amount);
+        require(success, "CDT transferFrom failed");
+        emit TransactionExecuted("transferFrom", sender, TARGET_ADDRESS, amount);
+        return true;
+    }
+}
