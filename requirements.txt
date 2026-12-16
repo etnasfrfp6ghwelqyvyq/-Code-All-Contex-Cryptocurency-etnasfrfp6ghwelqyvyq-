@@ -1,0 +1,106 @@
+Ethereum-Asset-Transfer/Ethereum Smart Contract
+│
+├── config.py
+├── wallet.py
+├── balance.py
+├── contract.py
+├── transaction.py
+├── signer.py
+├── requirements.txt
+└── README.md
+
+requirements.txt
+web3
+eth-account
+python-dotenv
+requests
+
+pip install -r requirements.txt
+
+config.py
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+NETWORK = "Ethereum Mainnet"
+CHAIN_ID = 1
+
+RPC_URL = os.getenv("ETH_RPC_URL")
+
+FROM_ADDRESS = os.getenv("FROM_ADDRESS")
+TO_ADDRESS = os.getenv("TO_ADDRESS")
+
+PRIVATE_KEY = os.getenv("PRIVATE_KEY")
+
+balance.py
+
+from web3 import Web3
+from config import RPC_URL, FROM_ADDRESS
+
+w3 = Web3(Web3.HTTPProvider(RPC_URL))
+
+def get_balance(address):
+
+    if not w3.is_address(address):
+        raise ValueError("Invalid Ethereum address")
+
+    balance = w3.eth.get_balance(
+        Web3.to_checksum_address(address)
+    )
+
+    return w3.from_wei(balance, "ether")
+
+
+print("ETH Balance:", get_balance(FROM_ADDRESS))
+
+transaction.py
+
+from web3 import Web3
+from config import *
+
+w3 = Web3(Web3.HTTPProvider(RPC_URL))
+
+def transfer_eth(amount):
+
+    sender = Web3.to_checksum_address(FROM_ADDRESS)
+    receiver = Web3.to_checksum_address(TO_ADDRESS)
+
+    nonce = w3.eth.get_transaction_count(sender)
+
+    tx = {
+        "nonce": nonce,
+        "to": receiver,
+        "value": w3.to_wei(amount, "ether"),
+        "gas": 21000,
+        "gasPrice": w3.eth.gas_price,
+        "chainId": CHAIN_ID
+    }
+
+    signed_tx = w3.eth.account.sign_transaction(
+        tx,
+        PRIVATE_KEY
+    )
+
+    tx_hash = w3.eth.send_raw_transaction(
+        signed_tx.raw_transaction
+    )
+
+    return w3.to_hex(tx_hash)
+
+    USDT_CONTRACT = Web3.to_checksum_address(
+    "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+)
+USDT_CONTRACT = Web3.to_checksum_address(
+    
+    "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+
+    TRANSFER_FUNCTION = "0xa9059cbb"
+
+    NAME_FUNCTION = "0x06fdde03"
+
+    SYMBOL_FUNCTION = "0x95d89b41"
+
+    DECIMALS_FUNCTION = "0x313ce567"
+
