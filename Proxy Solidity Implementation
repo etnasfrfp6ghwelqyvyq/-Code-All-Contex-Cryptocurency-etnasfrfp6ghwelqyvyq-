@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.7.0;
+
+contract TransparentUpgradeableProxy {
+    // EIP-1967 storage slots
+    bytes32 private constant _IMPLEMENTATION_SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
+    bytes32 private constant _ADMIN_SLOT = 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103;
+
+    constructor(address _logic, address admin_, bytes memory _data) payable {
+        _setImplementation(_logic);
+        _setAdmin(admin_);
+        if (_data.length > 0) {
+            (bool success, ) = _logic.delegatecall(_data);
+            require(success);
+        }
+    }
+
+    modifier ifAdmin() {
+        if (msg.sender == _admin()) {
+            _;
+        } else {
+            _fallback();
+        }
+    }
+
+    function admin() external ifAdmin returns (address admin_) {
+        admin_ = _admin();
+    }
+
+    function implementation() external ifAdmin returns (address implementation_) {
+        implementation_ = _implementation();
+    }
+
+    function changeAdmin(address newAdmin) external virtual ifAdmin {
+        _setAdmin(newAdmin);
+    }
+
+    function upgradeTo(address newImplementation) external virtual ifAdmin {
+        _setImplementation(newImplementation);
+    }
+
+    function upgradeToAndCall(address newImplementation, bytes calldata data) external payable virtual ifAdmin {
+        _setImplementation(newImplementation);
+        (bool success, ) = newImplementation.delegatecall(data);
+        require(success);
+    }
+
+    fallback() external payable {
+        _fallback();
+    }
+
+    receive() external payable {
+        _fallback();
+    }
+
+    function _fallback() internal {
+        require(msg.sender != _admin(), "TransparentUpgradeableProxy: admin cannot fallback to proxy target");
+        _delegate(_implementation());
+    }
+    
+    // ... internal EIP-1967 slot getters/setters and assembly _delegate()
+}
