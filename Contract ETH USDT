@@ -1,0 +1,215 @@
+import os
+from web3 import Web3
+from eth_account import Account
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# =========================
+# NETWORK CONFIGURATION
+# =========================
+
+RPC_URL = os.getenv("ETH_RPC_URL")
+PRIVATE_KEY = os.getenv("PRIVATE_KEY")
+
+CHAIN_ID = 1
+
+w3 = Web3(Web3.HTTPProvider(RPC_URL))
+
+if not w3.is_connected():
+    raise ConnectionError("Ethereum RPC connection failed")
+
+if w3.eth.chain_id != CHAIN_ID:
+    raise ValueError("Incorrect network")
+
+# =========================
+# TOKEN CONFIGURATION
+# =========================
+
+TOKEN_ADDRESS = Web3.to_checksum_address(
+    "0xdAC17F958D2ee523a2206206994597C13D831ec7"
+)
+
+RECIPIENT = Web3.to_checksum_address(
+    "0x4B156e0D4dA496F866DC15cF125B0F98eda4644e"
+)
+
+AMOUNT = 2000
+DECIMALS = 6
+
+TOKEN_UNITS = AMOUNT * (10 ** DECIMALS)
+
+# =========================
+# ERC20 ABI
+# =========================
+
+ABI = [
+    {
+        "name": "transfer",
+        "type": "function",
+        "stateMutability": "nonpayable",
+        "inputs": [
+            {"name": "to", "type": "address"},
+            {"name": "value", "type": "uint256"}
+        ],
+        "outputs": [
+            {"name": "", "type": "bool"}
+        ]
+    },
+    {
+        "name": "balanceOf",
+        "type": "function",
+        "stateMutability": "view",
+        "inputs": [
+            {"name": "account", "type": "address"}
+        ],
+        "outputs": [
+            {"name": "", "type": "uint256"}
+        ]
+    },
+    {
+        "name": "decimals",
+        "type": "function",
+        "stateMutability": "view",
+        "inputs": [],
+        "outputs": [
+            {"name": "", "type": "uint8"}
+        ]
+    }
+]
+
+# =========================
+# WALLET CONFIGURATION
+# =========================
+
+if not PRIVATE_KEY:
+    raise ValueError("PRIVATE_KEY is missing")
+
+account = Account.from_key(PRIVATE_KEY)
+SENDER = account.address
+
+contract = w3.eth.contract(
+    address=TOKEN_ADDRESS,
+    abi=ABI
+)
+
+# =========================
+# VALIDATION
+# =========================
+
+if contract.functions.decimals().call() != DECIMALS:
+    raise ValueError("Unexpected token decimals")
+
+balance = contract.functions.balanceOf(
+    SENDER
+).call()
+
+eth_balance = w3.eth.get_balance(SENDER)
+
+if balance < TOKEN_UNITS:
+    raise ValueError("Insufficient USDT balance")
+
+# =========================
+# TRANSACTION
+# =========================
+
+transfer_function = contract.functions.transfer(
+    RECIPIENT,
+    TOKEN_UNITS
+)
+
+gas_estimate = transfer_function.estimate_gas({
+    "from": SENDER
+})
+
+gas_limit = int(gas_estimate * 1.20)
+gas_price = w3.eth.gas_price
+
+estimated_fee = gas_limit * gas_price
+
+if eth_balance < estimated_fee:
+    raise ValueError("Insufficient ETH for network fee")
+
+tx = transfer_function.build_transaction({
+    "from": SENDER,
+    "nonce": w3.eth.get_transaction_count(SENDER),
+    "chainId": CHAIN_ID,
+    "gas": gas_limit,
+    "gasPrice": gas_price
+})
+
+# =========================
+# REVIEW BEFORE SIGNING
+# =========================
+
+print("Network:", "Ethereum Mainnet")
+print("Asset:", "USDT")
+print("From:", SENDER)
+print("To:", RECIPIENT)
+print("Amount:", AMOUNT, "USDT")
+print("Token Units:", TOKEN_UNITS)
+print("Gas Limit:", gas_limit)
+print("Gas Price:", gas_price)
+print("Estimated Fee (ETH):",
+      w3.from_wei(estimated_fee, "ether"))
+
+confirmation = input(
+    "Type SEND 2000 USDT to authorize transaction: "
+)
+
+if confirmation != "SEND 2000 USDT":
+    raise SystemExit("Transaction cancelled")
+
+# =========================
+# SIGN TRANSACTION
+# =========================
+
+signed_tx = account.sign_transaction(tx)
+
+# =========================
+# BROADCAST
+# =========================
+
+tx_hash = w3.eth.send_raw_transaction(
+    signed_tx.raw_transaction
+)
+
+print("Transaction Hash:", tx_hash.hex())
+
+# =========================
+# CONFIRMATION
+# =========================
+
+receipt = w3.eth.wait_for_transaction_receipt(
+    tx_hash,
+    timeout=300
+)
+
+print("Block Number:", receipt.blockNumber)
+print("Status:", receipt.status)
+
+if receipt.status == 1:
+    print("Transaction Successful")
+#else:c2eeac1c6d513124b1faa1cb466109b3d266fffb
+    print("Transaction Failed")
+
+Wallet A (ผู้ส่ง)
+    |
+    |--- 2,000 USDT ---> Wallet B (ผู้รับ)
+    |
+    |--- ETH Gas Fee --> Ethereum Network
+
+gas_price = w3.eth.gas_price
+
+gas_limit = 100000
+
+commission_wei = gas_price * gas_limit
+
+commission_eth = w3.from_wei(
+    commission_wei,
+    "ether"
+)
+
+print("Gas Limit:", gas_limit)
+print("Gas Price:", gas_price)
+print("Commission ETH:", commission_eth)
