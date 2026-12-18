@@ -1,0 +1,795 @@
+# BNB Investment Project
+
+## Network
+
+BNB Smart Chain Mainnet
+
+## Chain Configuration
+
+- Chain ID: 56
+- Chain ID Hex: 0x38
+- Currency: BNB
+- RPC: https://bsc-dataseed.bnbchain.org
+- Explorer: https://bscscan.com
+
+## Transaction
+
+- Exchange: Bris
+- Asset: BNB
+- Amount: 23.32 BNB
+- Recipient: 0xABbEB6E9b9C96A837c99fb9fAA908fC7A1DF2BC1
+
+## Quoted Investment Value
+
+10,262.4819372 USDC
+
+This quotation is unverified.
+
+## Token
+
+Address:
+0x4B156e0D4dA496F866DC15cF125B0F98eda4644e
+
+Token authenticity must be verified.
+
+## Installation
+
+npm install
+
+## Compile
+
+npx hardhat compile
+
+## Verify Token
+
+npm run verify
+
+## Transfer
+
+1. Configure wallet.
+2. Verify recipient.
+3. Check available BNB.
+4. Check network and gas.
+5. Set CONFIRM_TRANSFER=YES.
+6. Run npm run transfer.
+
+## Security
+
+- Never expose private keys.
+- Verify investment recipient.
+- Verify token contract.
+- Review transaction before signing.
+- Keep sufficient BNB for gas.
+
+## Proxy
+
+Disabled by default.
+
+## License
+
+MIT
+
+
+
+
+
+Solidity Smart Contract
+BNB-Investment/
+│
+├── contracts/
+│   ├── Address.sol
+│   ├── Errors.sol
+│   └── BNBDeposit.sol
+│
+├── scripts/
+│   ├── deploy.js
+│   └── transfer.js
+│
+├── config/
+│   └── network.json
+│
+├── abi/
+│   └── BNBDeposit.json
+│
+├── .env
+├── package.json
+└── README.md
+
+JSON Transaction Object
+{
+  "transaction": {
+    "type": "native_transfer",
+    "network": "BNB Smart Chain",
+    "chainId": 56,
+    "from": "${WALLET_ADDRESS}",
+    "to": "0xABbEB6E9b9C96A837c99fb9fAA908fC7A1DF2BC1",
+    "value": "23320000000000000000",
+    "valueHex": "0x143a14872021c0000",
+    "asset": "BNB",
+    "amount": "23.32",
+    "data": "0x",
+    "nonce": "pending",
+    "gasLimit": "estimate",
+    "gasPrice": "rpc",
+    "signature": "wallet_sign",
+    "broadcast": "wallet_provider"
+  }
+}
+Hex Parameters
+import { ethers } from "ethers";
+
+const CONFIG = {
+    network: "BNB Smart Chain",
+    chainId: 56,
+
+    rpcUrl: "https://bsc-dataseed.bnbchain.org",
+
+    recipient:
+        "0xabbeb6e9b9c96a837c99fb9faa908fc7a1df2bc1",
+
+    amount: "23.32",
+
+    currency: "BNB"
+};
+
+async function main() {
+
+    if (!window.ethereum) {
+        throw new Error("Wallet not found");
+    }
+
+    // Connect wallet
+    const provider = new ethers.BrowserProvider(
+        window.ethereum
+    );
+
+    await provider.send(
+        "eth_requestAccounts", []
+    );
+
+    const signer = await provider.getSigner();
+
+    const sender = await signer.getAddress();
+
+    // Verify network
+    const network = await provider.getNetwork();
+
+    if (Number(network.chainId) !== CONFIG.chainId) {
+        throw new Error("Wrong network: BNB Chain required");
+    }
+
+    // Verify recipient
+    const recipient = ethers.getAddress(
+        CONFIG.recipient
+    );
+
+    // Amount conversion
+    const value = ethers.parseEther(
+        CONFIG.amount
+    );
+
+    // Check sender balance
+    const balance = await provider.getBalance(sender);
+
+    if (balance < value) {
+        throw new Error("Insufficient BNB balance");
+    }
+
+    // Estimate transaction gas
+    const txRequest = {
+        from: sender,
+        to: recipient,
+        value: value,
+        data: "0x"
+    };
+
+    const gasLimit = await provider.estimateGas(
+        txRequest
+    );
+
+    const feeData = await provider.getFeeData();
+
+    const estimatedFee = gasLimit * feeData.gasPrice;
+
+    if (balance < value + estimatedFee) {
+        throw new Error("Insufficient balance for gas");
+    }
+
+    // User confirmation
+    const approved = window.confirm(
+        `Send ${CONFIG.amount} BNB?\n` +
+        `Recipient: ${recipient}\n` +
+        `Network: BNB Smart Chain`
+    );
+
+    if (!approved) {
+        console.log("Transaction cancelled");
+        return;
+    }
+
+    // Send transaction
+    const tx = await signer.sendTransaction({
+        to: recipient,
+        value: value,
+        data: "0x",
+        gasLimit: gasLimit
+    });
+
+    console.log("Transaction Hash:", tx.hash);
+
+    console.log("Waiting for confirmation...");
+
+    const receipt = await tx.wait();
+
+    console.log("Transaction Status:", receipt.status);
+
+    console.log("Block Number:", receipt.blockNumber);
+
+    console.log("Gas Used:", receipt.gasUsed.toString());
+
+    return receipt;
+}
+
+main().catch(console.error);
+
+Network Configuratio
+
+{
+  "network": "BNB Smart Chain",
+  "networkType": "EVM",
+  "chainId": 56,
+  "chainIdHex": "0x38",
+  "currency": "BNB",
+  "rpcUrl": "https://bsc-dataseed.bnbchain.org",
+  "explorer": "https://bscscan.com",
+  "transactionType": "0x0",
+  "addressType": "EVM",
+  "standard": "Native BNB"
+}
+hardhat.config.js
+
+import { ethers } from "ethers";
+
+const metadata = {
+    project: "BNB Investment",
+    exchange: "Bris",
+    asset: "BNB",
+    amount: "23.32",
+    purpose: "Investment Deposit"
+};
+
+
+const encoded = ethers.AbiCoder.defaultAbiCoder().encode(
+    ["string", "string", "string", "string", "string"],
+    [
+        metadata.project,
+        metadata.exchange,
+        metadata.asset,
+        metadata.amount,
+        metadata.purpose
+    ]
+);
+
+const bytes32Hash = ethers.keccak256(
+    ethers.toUtf8Bytes(encoded)
+);
+
+console.log("Metadata:", encoded);
+console.log("Bytes32:", bytes32Hash);
+
+import "@nomicfoundation/hardhat-toolbox";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+export default {
+    solidity: {
+        version: "0.8.20",
+        settings: {
+            optimizer: {
+                enabled: true,
+                runs: 200
+            }
+        }
+    },
+
+    networks: {
+        bsc: {
+            url: process.env.RPC_URL,
+            chainId: 56
+        }
+    }
+};
+
+env.example
+
+# BNB Smart Chain
+RPC_URL=https://bsc-dataseed.bnbchain.org
+CHAIN_ID=56
+
+# Wallet
+PRIVATE_KEY=YOUR_PRIVATE_KEY
+
+# Transfer protection
+CONFIRM_TRANSFER=NO
+
+# Recipient
+RECIPIENT=0xABbEB6E9b9C96A837c99fb9fAA908fC7A1DF2BC1
+
+# Transaction
+AMOUNT_BNB=23.32
+
+# Token
+USDC_ADDRESS=0x4B156e0D4dA496F866DC15cF125B0F98eda4644e
+
+# BNB Smart Chain
+RPC_URL=https://bsc-dataseed.bnbchain.org
+CHAIN_ID=56
+
+# Wallet
+PRIVATE_KEY=YOUR_PRIVATE_KEY
+
+# Transfer protection
+CONFIRM_TRANSFER=NO
+
+# Recipient
+RECIPIENT=0xABbEB6E9b9C96A837c99fb9fAA908fC7A1DF2BC1
+
+import { ethers } from "ethers";
+import fs from "fs";
+
+const config = JSON.parse(
+    fs.readFileSync("config/network.json", "utf8")
+);
+
+const provider = new ethers.JsonRpcProvider(
+    config.network.rpc
+);
+
+const abi = JSON.parse(
+    fs.readFileSync("abi/ERC20.json", "utf8")
+);
+
+async function verify() {
+
+    const address = ethers.getAddress(
+        config.token.address
+    );
+
+    const network = await provider.getNetwork();
+
+    console.log("Network:", network.name);
+    console.log("Chain ID:", network.chainId);
+    console.log("Token:", address);
+
+    const code = await provider.getCode(address);
+
+    if (code === "0x") {
+        console.log("ERROR: No contract deployed");
+        return;
+    }
+
+    const contract = new ethers.Contract(
+        address,
+        abi,
+        provider
+    );
+
+    try {
+
+        const name = await contract.name();
+        const symbol = await contract.symbol();
+        const decimals = await contract.decimals();
+        const supply = await contract.totalSupply();
+
+        console.log("Name:", name);
+        console.log("Symbol:", symbol);
+        console.log("Decimals:", decimals);
+        console.log("Total Supply:", supply.toString());
+
+    } catch (error) {
+
+        console.error(
+            "Token verification failed:",
+            error.message
+        );
+    }
+}
+
+verify().catch(console.error);
+
+import { ethers } from "ethers";
+import fs from "fs";
+
+const config = JSON.parse(
+    fs.readFileSync("config/network.json", "utf8")
+);
+
+const provider = new ethers.JsonRpcProvider(
+    config.network.rpc
+);
+
+const abi = JSON.parse(
+    fs.readFileSync("abi/ERC20.json", "utf8")
+);
+
+async function verify() {
+
+    const address = ethers.getAddress(
+        config.token.address
+    );
+
+    const network = await provider.getNetwork();
+
+    console.log("Network:", network.name);
+    console.log("Chain ID:", network.chainId);
+    console.log("Token:", address);
+
+    const code = await provider.getCode(address);
+
+    if (code === "0x") {
+        console.log("ERROR: No contract deployed");
+        return;
+    }
+
+    const contract = new ethers.Contract(
+        address,
+        abi,
+        provider
+    );
+
+    try {
+
+        const name = await contract.name();
+        const symbol = await contract.symbol();
+        const decimals = await contract.decimals();
+        const supply = await contract.totalSupply();
+
+        console.log("Name:", name);
+        console.log("Symbol:", symbol);
+        console.log("Decimals:", decimals);
+        console.log("Total Supply:", supply.toString());
+
+    } catch (error) {
+
+        console.error(
+            "Token verification failed:",
+            error.message
+        );
+    }
+}
+
+verify().catch(console.error);
+
+[
+  {
+    "type": "function",
+    "name": "name",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "symbol",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "decimals",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "totalSupply",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "balanceOf",
+    "stateMutability": "view",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256"
+      }
+    ]
+  }
+]
+
+# Transaction
+AMOUNT_BNB=23.32
+
+# Token
+USDC_ADDRESS=0x4B156e0D4dA496F866DC15cF125B0F98eda4644e
+
+contracts/BNBDeposit.sol
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract BNBDeposit {
+
+    mapping(address => uint256) public deposits;
+
+    event Deposited(
+        address indexed account,
+        uint256 amount
+    );
+
+    event Withdrawn(
+        address indexed account,
+        uint256 amount
+    );
+
+    function deposit() external payable {
+
+        require(msg.value > 0, "Zero deposit");
+
+        deposits[msg.sender] += msg.value;
+
+        emit Deposited(
+            msg.sender,
+            msg.value
+        );
+    }
+
+    function withdraw(uint256 amount) external {
+
+        require(
+            amount > 0,
+            "Zero withdrawal"
+        );
+
+        require(
+            deposits[msg.sender] >= amount,
+            "Insufficient deposit"
+        );
+
+        deposits[msg.sender] -= amount;
+
+        (bool success, ) = payable(msg.sender).call{
+            value: amount
+        }("");
+
+        require(success, "Transfer failed");
+
+        emit Withdrawn(
+            msg.sender,
+            amount
+        );
+    }
+
+    function getDeposit(
+        address account
+    ) external view returns (uint256) {
+
+        return deposits[account];
+    }
+
+    function contractBalance()
+        external
+        view
+        returns (uint256)
+    {
+        return address(this).balance;
+    }
+
+    receive() external payable {
+
+        deposits[msg.sender] += msg.value;
+
+        emit Deposited(
+            msg.sender,
+            msg.value
+        );
+    }
+}
+
+contracts/Errors.sol
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+library Errors {
+
+    error InsufficientBalance(
+        uint256 balance,
+        uint256 needed
+    );
+
+    error FailedCall();
+}
+
+scripts/transfer.js
+
+import { ethers } from "ethers";
+import dotenv from "dotenv";
+import fs from "fs";
+
+dotenv.config();
+
+const config = JSON.parse(
+    fs.readFileSync("config/network.json", "utf8")
+);
+
+async function transfer() {
+
+    const rpc = new ethers.JsonRpcProvider(
+        config.network.rpc
+    );
+
+    const wallet = new ethers.Wallet(
+        process.env.PRIVATE_KEY,
+        rpc
+    );
+
+    const network = await rpc.getNetwork();
+
+    if (Number(network.chainId) !== 56) {
+        throw new Error("Invalid BNB Chain network");
+    }
+
+    const recipient = ethers.getAddress(
+        config.transaction.recipient
+    );
+
+    const amount = ethers.parseEther(
+        config.transaction.amount
+    );
+
+    const balance = await rpc.getBalance(wallet.address);
+
+    const nonce = await rpc.getTransactionCount(
+        wallet.address,
+        "pending"
+    );
+
+    const fee = await rpc.getFeeData();
+
+    const transaction = {
+        type: 0,
+        chainId: 56,
+        nonce,
+        to: recipient,
+        value: amount,
+        data: "0x",
+        gasLimit: 21000n,
+        gasPrice: fee.gasPrice
+    };
+
+    const estimatedFee =
+        transaction.gasLimit * transaction.gasPrice;
+
+    if (balance < amount + estimatedFee) {
+        throw new Error("Insufficient BNB including gas");
+    }
+
+    console.log("Sender:", wallet.address);
+    console.log("Recipient:", recipient);
+    console.log("Amount:", ethers.formatEther(amount), "BNB");
+    console.log("Nonce:", nonce);
+    console.log("Gas Price:", fee.gasPrice.toString());
+    console.log("Gas Limit:", transaction.gasLimit.toString());
+    console.log("Transaction Value:", ethers.toBeHex(amount));
+
+    console.log("\nตรวจสอบผู้รับและวัตถุประสงค์ก่อนส่ง");
+
+    if (process.env.CONFIRM_TRANSFER !== "YES") {
+        throw new Error(
+            "Transfer disabled. Set CONFIRM_TRANSFER=YES after verification."
+        );
+    }
+
+    const tx = await wallet.sendTransaction(transaction);
+
+    console.log("Transaction Hash:", tx.hash);
+
+    const receipt = await tx.wait();
+
+    console.log("Block:", receipt.blockNumber);
+    console.log("Status:", receipt.status);
+
+    return receipt;
+}
+
+transfer().catch(console.error);
+
+config/network.json
+
+{
+  "network": {
+    "name": "BNB Smart Chain Mainnet",
+    "chainId": 56,
+    "chainIdHex": "0x38",
+    "rpc": "https://bsc-dataseed.bnbchain.org",
+    "explorer": "https://bscscan.com",
+    "nativeCurrency": {
+      "name": "BNB",
+      "symbol": "BNB",
+      "decimals": 18
+    }
+  },
+  "transaction": {
+    "type": "native",
+    "asset": "BNB",
+    "amount": "23.32",
+    "amountWei": "23320000000000000000",
+    "amountHex": "0x143a14872021c0000",
+    "recipient": "0xABbEB6E9b9C96A837c99fb9fAA908fC7A1DF2BC1",
+    "data": "0x"
+  },
+  "investment": {
+    "exchange": "Bris",
+    "purpose": "Investment deposit",
+    "quotedValue": "10262.4819372",
+    "quotedCurrency": "USDC",
+    "quoteVerified": false
+  },
+  "token": {
+    "symbol": "USDC",
+    "address": "0x4B156e0D4dA496F866DC15cF125B0F98eda4644e",
+    "verified": false
+  },
+  "proxy": {
+    "enabled": false,
+    "address": null,
+    "implementation": null,
+    "admin": null
+  }
+}
+
+package.json
+
+{
+  "name": "bnb-investment",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BNB Smart Chain investment transfer project",
+  "type": "module",
+  "scripts": {
+    "transfer": "node scripts/transfer.js",
+    "verify": "node scripts/verify.js",
+    "compile": "hardhat compile"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.5"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.22.17"
+  }
+}
